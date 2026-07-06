@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRAI · Dashboard de Servicios de Apoyo a la Investigación</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg: #EAF1EE;
+    --bg-alt: #E1EBE7;
+    --card: #FFFFFF;
+    --ink: #1E2A27;
+    --ink-soft: #5C6D68;
+    --ink-faint: #8A9B96;
+    --border: #D6E3DE;
+    --primary: #1F5C54;
+    --primary-2: #3F8577;
+    --primary-tint: #DCEAE6;
+    --gold: #BE8A3D;
+    --positive: #3E8C63;
+    --positive-tint: #E3F1E8;
+    --warn: #BE5B3D;
+    --warn-tint: #F6E7E1;
+    --indigo: #5C6BC0;
+    --indigo-tint: #E7E9F7;
+    --shadow: 0 1px 2px rgba(30,42,39,0.06), 0 6px 20px rgba(30,42,39,0.06);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height:1.45;
+    padding: 28px 20px 60px;
+  }
+
+  .wrap{ max-width: 1180px; margin: 0 auto; }
+
+  /* ---------- HEADER ---------- */
+  header.top{
+    background: linear-gradient(135deg, var(--primary) 0%, #123F39 100%);
+    color: #F3F7F5;
+    border-radius: 18px;
+    padding: 30px 34px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  header.top::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image: repeating-linear-gradient(to bottom, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px, transparent 1px, transparent 34px);
+    pointer-events:none;
+  }
+  .eyebrow{
+    text-transform:uppercase;
+    letter-spacing:.14em;
+    font-size:11.5px;
+    font-weight:700;
+    color:#BFE0D6;
+    margin:0 0 8px;
+  }
+  h1{
+    margin:0 0 6px;
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .sub{
+    margin:0;
+    font-size:14.5px;
+    color:#CFE4DE;
+    max-width: 640px;
+  }
+  .top-meta{
+    position:relative;
+    margin-top:18px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .pill{
+    background: rgba(255,255,255,0.12);
+    border:1px solid rgba(255,255,255,0.22);
+    padding:6px 13px;
+    border-radius:999px;
+    font-size:12.5px;
+    font-weight:600;
+    color:#EAF5F1;
+  }
+
+  /* ---------- KPI ROW ---------- */
+  .kpis{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:14px;
+    margin-top:22px;
+  }
+  .kpi{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:18px 18px 16px;
+    box-shadow: var(--shadow);
+    position:relative;
+    cursor:default;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .kpi:hover{ transform: translateY(-2px); box-shadow: 0 8px 24px rgba(30,42,39,0.12); }
+  .kpi .label{
+    font-size:11.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color: var(--ink-faint);
+    margin-bottom:8px;
+  }
+  .kpi .value{
+    font-size:28px;
+    font-weight:700;
+    color:var(--primary);
+    letter-spacing:-0.01em;
+  }
+  .kpi .trend{
+    margin-top:6px;
+    font-size:12.5px;
+    font-weight:600;
+  }
+  .trend.up{ color:var(--positive); }
+  .trend.down{ color:var(--warn); }
+  .kpi .hint{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:4px;
+  }
+  .kpi[title]{ }
+
+  /* ---------- SECTION CARDS ---------- */
+  section.card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:22px 24px 24px;
+    margin-top:18px;
+    box-shadow: var(--shadow);
+  }
+  .card h2{
+    font-size:16.5px;
+    margin:0 0 4px;
+    font-weight:700;
+    color:var(--ink);
+  }
+  .card .desc{
+    font-size:13px;
+    color:var(--ink-soft);
+    margin:0 0 16px;
+  }
+
+  /* ---------- CONTROLS ---------- */
+  .controls{
+    display:flex;
+    gap:14px;
+    flex-wrap:wrap;
+    align-items:flex-end;
+    margin-bottom:6px;
+  }
+  .control-group{ display:flex; flex-direction:column; gap:6px; }
+  .control-group label{
+    font-size:11.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    color:var(--ink-faint);
+  }
+  select{
+    appearance:none;
+    -webkit-appearance:none;
+    background: var(--bg-alt) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8"><path d="M1 1L6 6L11 1" stroke="%231F5C54" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>') no-repeat right 13px center;
+    border:1px solid var(--border);
+    color:var(--ink);
+    font-family:inherit;
+    font-size:13.5px;
+    font-weight:600;
+    padding:9px 36px 9px 14px;
+    border-radius:10px;
+    min-width:260px;
+    cursor:pointer;
+    transition: border-color .15s ease;
+  }
+  select:hover{ border-color:var(--primary-2); }
+  select:focus{ outline:2px solid var(--primary-2); outline-offset:1px; }
+
+  .legend-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 16px;
+    margin-top:14px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+  .legend-item{ display:flex; align-items:center; gap:6px; }
+  .swatch{ width:10px; height:10px; border-radius:3px; display:inline-block; }
+
+  .chart-box{ position:relative; height:380px; margin-top:10px; }
+
+  .note{
+    font-size:11.5px;
+    color:var(--ink-faint);
+    margin-top:10px;
+    font-style:italic;
+  }
+
+  /* ---------- TABLE ---------- */
+  table.heat{
+    width:100%;
+    border-collapse:collapse;
+    font-size:13px;
+    margin-top:6px;
+  }
+  table.heat th{
+    text-align:center;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--ink-faint);
+    padding:8px 6px;
+    border-bottom:2px solid var(--border);
+  }
+  table.heat th.svc-col{ text-align:left; padding-left:4px; }
+  table.heat td{
+    text-align:center;
+    padding:9px 6px;
+    border-bottom:1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    position:relative;
+    cursor:default;
+  }
+  table.heat td.svc-name{
+    text-align:left;
+    font-weight:600;
+    color:var(--ink);
+    padding-left:4px;
+    white-space:nowrap;
+  }
+  table.heat tr.cat-row td{
+    background: var(--bg-alt);
+    font-weight:700;
+    color:var(--primary);
+    text-transform:uppercase;
+    font-size:11.5px;
+    letter-spacing:.03em;
+  }
+  table.heat td.cell:hover{
+    outline:2px solid var(--primary);
+    outline-offset:-2px;
+    z-index:2;
+  }
+  table.heat td.total-col{
+    font-weight:700;
+    color:var(--primary);
+    background:var(--primary-tint);
+  }
+
+  /* ---------- INSIGHTS ---------- */
+  .insight-grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:16px;
+  }
+  .insight-col h3{
+    font-size:13.5px;
+    font-weight:700;
+    margin:0 0 10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .dot{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+  details.insight{
+    border:1px solid var(--border);
+    border-radius:11px;
+    margin-bottom:9px;
+    overflow:hidden;
+    background:#FCFDFD;
+  }
+  details.insight[open]{ box-shadow: var(--shadow); }
+  details.insight summary{
+    list-style:none;
+    cursor:pointer;
+    padding:12px 14px;
+    font-size:13.5px;
+    font-weight:600;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  details.insight summary::-webkit-details-marker{ display:none; }
+  details.insight summary::after{
+    content:"+";
+    font-size:16px;
+    font-weight:700;
+    color: var(--ink-faint);
+    transition: transform .15s ease;
+    flex-shrink:0;
+  }
+  details.insight[open] summary::after{ content:"−"; }
+  details.insight .body{
+    padding:0 14px 14px;
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+  .insight-col.pos details.insight summary{ border-left:4px solid var(--positive); }
+  .insight-col.opp details.insight summary{ border-left:4px solid var(--warn); }
+
+  footer{
+    text-align:center;
+    font-size:12px;
+    color:var(--ink-faint);
+    margin-top:26px;
+  }
+
+  @media (max-width: 880px){
+    .kpis{ grid-template-columns: repeat(2,1fr); }
+    .insight-grid{ grid-template-columns: 1fr; }
+    table.heat{ font-size:11.5px; }
+  }
+  @media (max-width: 560px){
+    .kpis{ grid-template-columns: 1fr; }
+    select{ min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <p class="eyebrow">CRAI · Centro de Recursos para el Aprendizaje y la Investigación</p>
+    <h1>Servicios de Apoyo a la Investigación — Dashboard</h1>
+    <p class="sub">Panorama interactivo de la actividad registrada entre enero y junio de 2026. Explore por servicio, revise tendencias mensuales y consulte los hallazgos clave al final del informe.</p>
+    <div class="top-meta">
+      <span class="pill">Periodo: Enero – Junio 2026</span>
+      <span class="pill">8 líneas de servicio</span>
+      <span class="pill">Red UAO</span>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpiRow"></section>
+
+  <section class="card">
+    <h2>Explorador de servicios</h2>
+    <p class="desc">Seleccione una línea de servicio para ver su comportamiento mes a mes. Pase el cursor sobre las barras o la línea para ver el detalle exacto.</p>
+    <div class="controls">
+      <div class="control-group">
+        <label for="categorySelect">Línea de servicio</label>
+        <select id="categorySelect"></select>
+      </div>
+      <div class="control-group">
+        <label for="viewSelect">Tipo de vista</label>
+        <select id="viewSelect">
+          <option value="monthly">Valores mensuales</option>
+          <option value="cumulative">Acumulado enero–junio</option>
+        </select>
+      </div>
+    </div>
+    <div class="chart-box"><canvas id="mainChart"></canvas></div>
+    <div class="legend-row" id="legendRow"></div>
+    <p class="note" id="chartNote"></p>
+  </section>
+
+  <section class="card">
+    <h2>Matriz mensual de resultados</h2>
+    <p class="desc">Tabla de todos los servicios enero–junio. La intensidad del color indica el volumen relativo dentro de cada servicio (más oscuro = mayor actividad). Pase el mouse sobre una celda para resaltarla.</p>
+    <div style="overflow-x:auto;">
+      <table class="heat" id="heatTable"></table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Lectura de resultados</h2>
+    <p class="desc">Aspectos positivos identificados y oportunidades de mejora, organizados por tema. Haga clic en cada punto para desplegar el detalle.</p>
+    <div class="insight-grid">
+      <div class="insight-col pos">
+        <h3><span class="dot" style="background:var(--positive)"></span>Aspectos positivos</h3>
+        <div id="posList"></div>
+      </div>
+      <div class="insight-col opp">
+        <h3><span class="dot" style="background:var(--warn)"></span>Oportunidades de mejora</h3>
+        <div id="oppList"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Informe generado a partir del registro estadístico mensual del CRAI — Servicios a la Investigación · Datos enero a junio de 2026.</footer>
+</div>
+
+<script>
+/* ============ DATA ============ */
+const months = ['Enero','Febrero','Marzo','Abril','Mayo','Junio'];
+
+const categories = {
+  trabajos: {
+    label: 'Trabajos de Grado',
+    color: '#1F5C54',
+    items: [
+      { name: 'Revisión de normas (ICONTEC, APA, IEEE)', data: [22,68,116,17,63,93] },
+      { name: 'Trabajos aprobados con normas', data: [11,22,62,6,14,37] },
+      { name: 'Trabajos recibidos en Red UAO', data: [10,26,64,6,8,30] },
+      { name: 'Paz y salvos aprobados', data: [184,540,608,124,113,69] },
+    ]
+  },
+  atencion: {
+    label: 'Atención a Usuarios',
+    color: '#3F8577',
+    items: [
+      { name: 'Correos enviados', data: [75,186,322,81,166,168] },
+      { name: 'Asesorías virtuales', data: [27,96,105,40,105,63] },
+      { name: 'Asesoría telefónica', data: [5,3,4,2,5,4] },
+    ]
+  },
+  talleresCrai: {
+    label: 'Talleres CRAI',
+    color: '#BE8A3D',
+    items: [
+      { name: 'Talleres realizados', data: [0,7,5,0,1,1] },
+      { name: 'Asistentes', data: [0,146,58,0,32,9] },
+    ]
+  },
+  capacitaciones: {
+    label: 'Capacitaciones en Normas (APA, IEEE, ICONTEC)',
+    color: '#7FA593',
+    items: [
+      { name: 'Talleres realizados', data: [0,1,2,0,1,2] },
+      { name: 'Asistentes', data: [0,10,19,0,6,20] },
+    ]
+  },
+  conmutacion: {
+    label: 'Conmutación Bibliográfica',
+    color: '#8C6E54',
+    items: [
+      { name: 'Documentos solicitados', data: [3,2,0,1,3,0] },
+      { name: 'Documentos obtenidos', data: [1,2,0,1,3,0] },
+      { name: 'Documentos enviados a otras instituciones', data: [0,0,0,0,0,0] },
+    ]
+  },
+  investigadores: {
+    label: 'Servicios para Investigadores',
+    color: '#5B7FA6',
+    items: [
+      { name: 'Búsqueda especializada de información', data: [1,10,5,5,5,2] },
+      { name: 'Documentos entregados o enviados', data: [2,15,3,32,12,6] },
+    ]
+  },
+  prestamo: {
+    label: 'Préstamo Interbibliotecario "En tus manos"',
+    color: '#9C7AA6',
+    items: [
+      { name: 'Documentos solicitados', data: [1,0,0,0,0,0] },
+      { name: 'Documentos obtenidos', data: [1,0,0,0,0,0] },
+      { name: 'Documentos renovados', data: [0,0,0,0,0,0] },
+    ]
+  },
+  chatgpt: {
+    label: 'Uso de Chat GPT',
+    color: '#5C6BC0',
+    items: [
+      { name: 'Interacciones en el chat', data: [785,3764,4984,6061,5178,1826] },
+    ]
+  }
+};
+
+const catOrder = ['trabajos','atencion','talleresCrai','capacitaciones','conmutacion','investigadores','prestamo','chatgpt'];
+
+function sumArrays(arrs){
+  const out = new Array(6).fill(0);
+  arrs.forEach(a => a.forEach((v,i)=> out[i]+=v));
+  return out;
+}
+function catMonthly(catKey){
+  return sumArrays(categories[catKey].items.map(it=>it.data));
+}
+function catTotal(catKey){
+  return catMonthly(catKey).reduce((a,b)=>a+b,0);
+}
+function cumulative(arr){
+  let run=0; return arr.map(v=>run+=v);
+}
+const fmt = n => n.toLocaleString('es-CO');
+
+/* ============ KPI CARDS ============ */
+const totalExclChat = catOrder.filter(k=>k!=='chatgpt').reduce((s,k)=>s+catTotal(k),0);
+const chatTotal = catTotal('chatgpt');
+const pazTotal = categories.trabajos.items.find(i=>i.name==='Paz y salvos aprobados').data.reduce((a,b)=>a+b,0);
+const asesoriasTotal = catTotal('atencion');
+const talleresSesiones = catMonthly('talleresCrai')[0]!==undefined ?
+   (categories.talleresCrai.items[0].data.reduce((a,b)=>a+b,0) + categories.capacitaciones.items[0].data.reduce((a,b)=>a+b,0)) : 0;
+const talleresAsistentes = categories.talleresCrai.items[1].data.reduce((a,b)=>a+b,0) + categories.capacitaciones.items[1].data.reduce((a,b)=>a+b,0);
+
+const kpis = [
+  { label:'Actividad total de servicios', value: fmt(totalExclChat), hint:'Suma de registros, ene–jun (sin Chat GPT)', trend:'Pico en marzo, caída en abril', trendClass:'down' },
+  { label:'Interacciones con Chat GPT', value: fmt(chatTotal), hint:'Canal digital de consulta', trend:'Pico en abril, luego -70% a junio', trendClass:'down' },
+  { label:'Paz y salvos aprobados', value: fmt(pazTotal), hint:'Servicio de mayor volumen', trend:'Concentrado en feb–mar', trendClass:'up' },
+  { label:'Asesorías a usuarios', value: fmt(asesoriasTotal), hint:'Correo + virtual + telefónica', trend:`${talleresSesiones} talleres · ${fmt(talleresAsistentes)} asistentes`, trendClass:'up' },
+];
+
+const kpiRow = document.getElementById('kpiRow');
+kpis.forEach(k=>{
+  const div = document.createElement('div');
+  div.className='kpi';
+  div.innerHTML = `
+    <div class="label">${k.label}</div>
+    <div class="value">${k.value}</div>
+    <div class="trend ${k.trendClass}">${k.trend}</div>
+    <div class="hint">${k.hint}</div>
+  `;
+  kpiRow.appendChild(div);
+});
+
+/* ============ CONTROLS ============ */
+const categorySelect = document.getElementById('categorySelect');
+const overviewOpt = document.createElement('option');
+overviewOpt.value='overview'; overviewOpt.textContent='Vista general (todas las líneas)';
+categorySelect.appendChild(overviewOpt);
+catOrder.forEach(k=>{
+  const opt = document.createElement('option');
+  opt.value=k; opt.textContent = categories[k].label;
+  categorySelect.appendChild(opt);
+});
+
+const viewSelect = document.getElementById('viewSelect');
+
+/* ============ CHART ============ */
+const ctx = document.getElementById('mainChart').getContext('2d');
+let chart;
+
+function buildOverviewDatasets(mode){
+  const datasets = catOrder.filter(k=>k!=='chatgpt').map(k=>{
+    let data = catMonthly(k);
+    if(mode==='cumulative') data = cumulative(data);
+    return {
+      type:'bar',
+      label: categories[k].label,
+      data,
+      backgroundColor: categories[k].color,
+      stack:'stack1',
+      borderRadius:3,
+      yAxisID:'y'
+    };
+  });
+  let chatData = categories.chatgpt.items[0].data.slice();
+  if(mode==='cumulative') chatData = cumulative(chatData);
+  datasets.push({
+    type:'line',
+    label:'Interacciones Chat GPT (eje derecho)',
+    data: chatData,
+    borderColor: categories.chatgpt.color,
+    backgroundColor: categories.chatgpt.color,
+    borderWidth:2.5,
+    pointRadius:4,
+    pointHoverRadius:6,
+    tension:.3,
+    yAxisID:'y1'
+  });
+  return datasets;
+}
+
+function buildCategoryDatasets(catKey, mode){
+  const cat = categories[catKey];
+  return cat.items.map((it,idx)=>{
+    let data = it.data.slice();
+    if(mode==='cumulative') data = cumulative(data);
+    const shades = ['', 'CC', '99']; // simple alpha variation reuse of base color
+    return {
+      type:'bar',
+      label: it.name,
+      data,
+      backgroundColor: shadeColor(cat.color, idx),
+      borderRadius:4,
+    };
+  });
+}
+
+function shadeColor(hex, idx){
+  // generate a family of related tones for items within one category
+  const variants = [hex, lighten(hex,18), lighten(hex,36), lighten(hex,52)];
+  return variants[idx % variants.length];
+}
+function lighten(hex, percent){
+  const num = parseInt(hex.replace('#',''),16);
+  let r = (num>>16)+Math.round((255-(num>>16))*percent/100);
+  let g = ((num>>8)&0x00FF)+Math.round((255-((num>>8)&0x00FF))*percent/100);
+  let b = (num&0x0000FF)+Math.round((255-(num&0x0000FF))*percent/100);
+  r=Math.min(255,r); g=Math.min(255,g); b=Math.min(255,b);
+  return `#${((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}`;
+}
+
+function renderChart(){
+  const catKey = categorySelect.value;
+  const mode = viewSelect.value;
+  const isOverview = catKey==='overview';
+  const datasets = isOverview ? buildOverviewDatasets(mode) : buildCategoryDatasets(catKey, mode);
+
+  const scales = isOverview ? {
+    x:{ stacked:true, grid:{display:false}, ticks:{color:'#5C6D68', font:{size:12}} },
+    y:{ stacked:true, position:'left', grid:{color:'#E4ECEA'}, title:{display:true,text:'Servicios tradicionales', color:'#5C6D68', font:{size:11.5}}, ticks:{color:'#5C6D68'} },
+    y1:{ position:'right', grid:{display:false}, title:{display:true,text:'Interacciones Chat GPT', color:'#5C6D68', font:{size:11.5}}, ticks:{color:'#5C6D68'} }
+  } : {
+    x:{ grid:{display:false}, ticks:{color:'#5C6D68', font:{size:12}} },
+    y:{ grid:{color:'#E4ECEA'}, ticks:{color:'#5C6D68'} }
+  };
+
+  if(chart) chart.destroy();
+  chart = new Chart(ctx, {
+    data:{ labels: months, datasets },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{ mode:'index', intersect:false },
+      plugins:{
+        legend:{ display:false },
+        tooltip:{
+          backgroundColor:'#1E2A27',
+          titleFont:{size:13, weight:'700'},
+          bodyFont:{size:12.5},
+          padding:10,
+          cornerRadius:8,
+          callbacks:{
+            label: (c)=> `${c.dataset.label}: ${c.parsed.y.toLocaleString('es-CO')}`
+          }
+        }
+      },
+      scales
+    }
+  });
+
+  renderLegend(isOverview, catKey);
+  renderNote(isOverview, catKey, mode);
+}
+
+function renderLegend(isOverview, catKey){
+  const row = document.getElementById('legendRow');
+  row.innerHTML='';
+  const items = isOverview
+    ? catOrder.map(k=>({name:categories[k].label, color:categories[k].color}))
+    : categories[catKey].items.map((it,idx)=>({name:it.name, color:shadeColor(categories[catKey].color, idx)}));
+  items.forEach(it=>{
+    const el = document.createElement('div');
+    el.className='legend-item';
+    el.innerHTML = `<span class="swatch" style="background:${it.color}"></span>${it.name}`;
+    row.appendChild(el);
+  });
+}
+
+function renderNote(isOverview, catKey, mode){
+  const note = document.getElementById('chartNote');
+  if(isOverview){
+    note.textContent = '* Cada línea de servicio agrupa distintas unidades de medida (documentos, personas, correos, interacciones). El eje izquierdo agrupa los servicios tradicionales del CRAI; Chat GPT se muestra en el eje derecho por su diferencia de escala.';
+  } else {
+    note.textContent = mode==='cumulative'
+      ? `Vista acumulada: cada mes suma el valor de los meses anteriores dentro de "${categories[catKey].label}".`
+      : `Vista mensual del detalle de "${categories[catKey].label}".`;
+  }
+}
+
+categorySelect.addEventListener('change', renderChart);
+viewSelect.addEventListener('change', renderChart);
+renderChart();
+
+/* ============ HEATMAP TABLE ============ */
+function buildHeatTable(){
+  const table = document.getElementById('heatTable');
+  let thead = `<thead><tr><th class="svc-col">Servicio</th>`;
+  months.forEach(m=> thead += `<th>${m.slice(0,3)}</th>`);
+  thead += `<th>Total</th></tr></thead>`;
+
+  let tbody = '<tbody>';
+  catOrder.forEach(k=>{
+    const cat = categories[k];
+    tbody += `<tr class="cat-row"><td colspan="${months.length+2}">${cat.label}</td></tr>`;
+    cat.items.forEach(it=>{
+      const max = Math.max(...it.data, 1);
+      tbody += `<tr><td class="svc-name" title="${it.name}">${it.name}</td>`;
+      it.data.forEach(v=>{
+        const intensity = v===0 ? 0 : 0.12 + 0.7*(v/max);
+        const bg = `rgba(31,92,84,${intensity.toFixed(2)})`;
+        const textColor = intensity>0.45 ? '#FFFFFF' : '#1E2A27';
+        tbody += `<td class="cell" style="background:${bg}; color:${textColor};" title="${it.name} — ${months[it.data.indexOf(v)]}: ${v}">${v===0?'–':fmt(v)}</td>`;
+      });
+      const total = it.data.reduce((a,b)=>a+b,0);
+      tbody += `<td class="total-col">${fmt(total)}</td></tr>`;
+    });
+  });
+  tbody += '</tbody>';
+  table.innerHTML = thead + tbody;
+}
+buildHeatTable();
+
+/* ============ INSIGHTS ============ */
+const positives = [
+  {
+    t:'Paz y salvos, el motor de la operación',
+    b:`Con ${fmt(pazTotal)} registros en seis meses, este es el servicio de mayor volumen del CRAI. Febrero y marzo concentran el 70% del total (540 y 608 respectivamente), lo que confirma una alta capacidad de respuesta en los picos de solicitudes de grado.`
+  },
+  {
+    t:'Buena adopción del canal de asesoría virtual',
+    b:`Las asesorías virtuales pasaron de 27 en enero a más de 100 en marzo y mayo, superando incluso a la asesoría telefónica de forma sostenida. Esto sugiere que el usuario encuentra valor y comodidad en este canal.`
+  },
+  {
+    t:'Talleres con buena convocatoria cuando se ofrecen',
+    b:`Los talleres CRAI y las capacitaciones en normas suman 20 sesiones y 300 asistentes en el semestre, un promedio de 15 asistentes por sesión, lo que indica que cuando se programan, generan interés real.`
+  },
+  {
+    t:'Alta adopción de Chat GPT como canal de consulta',
+    b:`Con ${fmt(chatTotal)} interacciones acumuladas, el uso de Chat GPT superó por amplio margen a todos los servicios tradicionales combinados, evidenciando que los usuarios recurren activamente a herramientas de IA para resolver dudas de investigación.`
+  }
+];
+
+const opportunities = [
+  {
+    t:'Caída fuerte de Paz y Salvos entre marzo y junio',
+    b:`El servicio pasó de 608 registros en marzo a solo 69 en junio, una caída de casi el 90%. Vale la pena confirmar si corresponde al calendario académico o si refleja una oportunidad para anticipar la demanda en los próximos períodos de grado.`
+  },
+  {
+    t:'Meses sin talleres programados',
+    b:`No se realizaron talleres CRAI ni capacitaciones en normas durante enero y abril. Mantener una programación más constante podría evitar los "meses en cero" y sostener el interés generado en los meses de mayor asistencia.`
+  },
+  {
+    t:'Servicios de conmutación bibliográfica y préstamo interbibliotecario con muy baja demanda',
+    b:`Conmutación bibliográfica registró apenas 9 documentos solicitados y ninguno enviado a otras instituciones en todo el semestre; el préstamo interbibliotecario "En tus manos" tuvo solo 1 solicitud. Esto sugiere evaluar si el servicio necesita mayor difusión entre los usuarios o si su alcance debe replantearse.`
+  },
+  {
+    t:'Descenso marcado en el uso de Chat GPT hacia junio',
+    b:`Tras alcanzar un pico de 6.061 interacciones en abril, el uso cayó a 1.826 en junio (-70%). Conviene indagar si coincide con el cierre de semestre o si hay una oportunidad de reforzar la promoción del canal en los meses de menor actividad académica.`
+  }
+];
+
+function renderInsightList(containerId, list){
+  const el = document.getElementById(containerId);
+  list.forEach(item=>{
+    const d = document.createElement('details');
+    d.className='insight';
+    d.innerHTML = `<summary>${item.t}</summary><div class="body">${item.b}</div>`;
+    el.appendChild(d);
+  });
+}
+renderInsightList('posList', positives);
+renderInsightList('oppList', opportunities);
+// open first item of each by default for orientation
+document.querySelector('#posList details')?.setAttribute('open','');
+document.querySelector('#oppList details')?.setAttribute('open','');
+</script>
+</body>
+</html>
